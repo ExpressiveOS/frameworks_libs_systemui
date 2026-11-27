@@ -145,7 +145,7 @@ public class ColorScheme {
     }
 
     public ColorScheme(@ColorInt int seed, boolean darkTheme) {
-        this(seed, darkTheme, ThemeStyle.TONAL_SPOT);
+        this(seed, darkTheme, ThemeStyle.EXPRESSIVE);
     }
 
     public ColorScheme(@ColorInt int seed, boolean darkTheme, @ThemeStyle.Type int style) {
@@ -153,7 +153,7 @@ public class ColorScheme {
     }
 
     public ColorScheme(@ColorInt List<Integer> seeds, boolean darkTheme) {
-        this(seeds, darkTheme, ThemeStyle.TONAL_SPOT, 0.0, SpecVersion.SPEC_2026,
+        this(seeds, darkTheme, ThemeStyle.EXPRESSIVE, 0.0, SpecVersion.SPEC_2026,
                 DynamicScheme.DEFAULT_PLATFORM);
     }
 
@@ -170,7 +170,7 @@ public class ColorScheme {
     }
 
     public ColorScheme(WallpaperColors wallpaperColors, boolean darkTheme) {
-        this(wallpaperColors, darkTheme, ThemeStyle.TONAL_SPOT);
+        this(wallpaperColors, darkTheme, ThemeStyle.EXPRESSIVE);
     }
 
     public int getBackgroundColor() {
