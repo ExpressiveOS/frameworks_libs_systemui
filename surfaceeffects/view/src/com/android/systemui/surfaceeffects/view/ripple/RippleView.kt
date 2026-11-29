@@ -62,13 +62,33 @@ open class RippleView(context: Context?, attrs: AttributeSet?) : View(context, a
     }
 
     override fun onConfigurationChanged(newConfig: Configuration?) {
-        rippleShader.pixelDensity = resources.displayMetrics.density
+        if (::rippleShader.isInitialized) {
+            rippleShader.pixelDensity = resources.displayMetrics.density
+        }
         super.onConfigurationChanged(newConfig)
     }
 
     override fun onAttachedToWindow() {
-        rippleShader.pixelDensity = resources.displayMetrics.density
+        if (::rippleShader.isInitialized) {
+            rippleShader.pixelDensity = resources.displayMetrics.density
+        }
         super.onAttachedToWindow()
+    }
+
+    override fun onDetachedFromWindow() {
+        if (animator.isRunning) {
+            animator.cancel()
+        } else {
+            clearAnimatorListeners()
+        }
+        super.onDetachedFromWindow()
+    }
+
+    private fun clearAnimatorListeners() {
+        rippleAnimatorUpdateListener?.let(animator::removeUpdateListener)
+        rippleAnimatorListener?.let(animator::removeListener)
+        rippleAnimatorUpdateListener = null
+        rippleAnimatorListener = null
     }
 
     /** Initializes the shader. Must be called before [startRipple]. */
@@ -186,13 +206,12 @@ open class RippleView(context: Context?, attrs: AttributeSet?) : View(context, a
 
     @JvmOverloads
     fun startRipple(onAnimationEnd: Runnable? = null) {
-        if (animator.isRunning) {
-            return // Ignore if ripple effect is already playing
+        if (animator.isRunning || !::rippleShader.isInitialized) {
+            return // Ignore if ripple effect is already playing or shader uninitialized
         }
         // Drop listeners from the previous run so stale end callbacks (which may reference
         // windows that were already removed) are never invoked again.
-        rippleAnimatorUpdateListener?.let(animator::removeUpdateListener)
-        rippleAnimatorListener?.let(animator::removeListener)
+        clearAnimatorListeners()
 
         animator.duration = duration
         val updateListener = ValueAnimator.AnimatorUpdateListener { updateListener ->
@@ -212,6 +231,14 @@ open class RippleView(context: Context?, attrs: AttributeSet?) : View(context, a
                         return
                     }
                     callbackInvoked = true
+                    animator.removeUpdateListener(updateListener)
+                    animator.removeListener(this)
+                    if (rippleAnimatorUpdateListener === updateListener) {
+                        rippleAnimatorUpdateListener = null
+                    }
+                    if (rippleAnimatorListener === this) {
+                        rippleAnimatorListener = null
+                    }
                     onAnimationEnd?.run()
                 }
 
@@ -249,7 +276,7 @@ open class RippleView(context: Context?, attrs: AttributeSet?) : View(context, a
     fun rippleInProgress(): Boolean = animator.isRunning
 
     override fun onDraw(canvas: Canvas) {
-        if (!canvas.isHardwareAccelerated) {
+        if (!canvas.isHardwareAccelerated || !::rippleShader.isInitialized) {
             // Drawing with the ripple shader requires hardware acceleration, so skip if it's
             // unsupported.
             return
