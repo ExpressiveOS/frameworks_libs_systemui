@@ -140,8 +140,11 @@ public class IconProvider {
             icon = loadPackageIconWithFallback(info, appInfo, iconDpi);
             if (ATLEAST_T && icon instanceof AdaptiveIconDrawable && td != null) {
                 AdaptiveIconDrawable aid = (AdaptiveIconDrawable) icon;
-                icon = new AdaptiveIconDrawable(aid.getBackground(),
-                        aid.getForeground(), td.loadPaddedDrawable());
+                Drawable mono = td.loadPaddedDrawable();
+                if (mono != null) {
+                    icon = new AdaptiveIconDrawable(aid.getBackground(),
+                            aid.getForeground(), mono);
+                }
             }
         }
         return icon;
@@ -204,13 +207,20 @@ public class IconProvider {
                     AdaptiveIconDrawable aid = (AdaptiveIconDrawable) drawable;
                     if ("array".equals(td.mResources.getResourceTypeName(td.mResID))) {
                         TypedArray ta = td.mResources.obtainTypedArray(td.mResID);
-                        int monoId = ta.getResourceId(IconProvider.getDay(), ID_NULL);
-                        ta.recycle();
-                        return monoId == ID_NULL ? drawable
-                                : new AdaptiveIconDrawable(aid.getBackground(), aid.getForeground(),
-                                        new ThemeData(td.mResources, monoId).loadPaddedDrawable());
-                    }
-                    if  (aid.getMonochrome() != null) {
+                        int monoId;
+                        try {
+                            monoId = ta.getResourceId(IconProvider.getDay(), ID_NULL);
+                        } finally {
+                            ta.recycle();
+                        }
+                        if (monoId != ID_NULL) {
+                            Drawable mono = new ThemeData(td.mResources, monoId)
+                                    .loadPaddedDrawable();
+                            if (mono != null) {
+                                return new AdaptiveIconDrawable(
+                                        aid.getBackground(), aid.getForeground(), mono);
+                            }
+                        }
                         return drawable;
                     }
                 }
@@ -249,7 +259,12 @@ public class IconProvider {
             return ID_NULL;
         }
         try {
-            return resources.obtainTypedArray(arrayId).getResourceId(getDay(), ID_NULL);
+            TypedArray ta = resources.obtainTypedArray(arrayId);
+            try {
+                return ta.getResourceId(getDay(), ID_NULL);
+            } finally {
+                ta.recycle();
+            }
         } catch (Resources.NotFoundException e) {
             if (DEBUG) {
                 Log.d(TAG, "package defines '" + key + "' but corresponding array not found");
