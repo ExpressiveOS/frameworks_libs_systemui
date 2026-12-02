@@ -142,8 +142,7 @@ constructor(
         if (paintAlpha != alpha) {
             paintAlpha = alpha
             paint.alpha = alpha
-            // BubbleTextView manages via hw layer now, otherwise this tanks frame rate
-            //invalidateSelf()
+            invalidateSelf()
             badge?.alpha = alpha
             delegate.setAlpha(alpha)
         }
